@@ -1,4 +1,16 @@
 <?php
+/**
+ * ============================================================================
+ *  BEL Kotdwar Examination Portal — Shared helpers
+ * ----------------------------------------------------------------------------
+ *  Auth, CSRF, session, URL routing, soft-delete, audit, runtime migrations
+ *  and other infrastructure used by every page in the portal.
+ *
+ *  Owner     : Amit Kumar
+ *  Copyright : (c) 2026 Amit Kumar — All Rights Reserved.
+ *  License   : MIT (see ../LICENSE)
+ * ============================================================================
+ */
 require_once __DIR__ . '/config.php';
 
 function h($s): string { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
@@ -113,8 +125,21 @@ function gen_username(string $name): string {
 }
 
 function base_url(): string {
-    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    // Respect reverse-proxy headers (X-Forwarded-Proto / X-Forwarded-Host) so the
+    // generated URLs match the public ingress (HTTPS preview domain) rather than
+    // the internal cluster URL.
+    $scheme = 'http';
+    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+        $scheme = 'https';
+    } elseif (!empty($_SERVER['HTTP_X_FORWARDED_PROTO'])) {
+        $scheme = explode(',', $_SERVER['HTTP_X_FORWARDED_PROTO'])[0] === 'https' ? 'https' : 'http';
+    }
+    $host = $_SERVER['HTTP_X_FORWARDED_HOST']
+        ?? $_SERVER['HTTP_HOST']
+        ?? 'localhost';
+    if (str_contains($host, ',')) {
+        $host = trim(explode(',', $host)[0]);
+    }
     
     // Dynamically detect app folder name (works with any XAMPP folder name)
     // Example: /bel_exam_portal/index.php → prefix = /bel_exam_portal
@@ -122,20 +147,25 @@ function base_url(): string {
     // Example: /index.php (at root) → prefix = ''
     $script = $_SERVER['SCRIPT_NAME'] ?? '';
     $prefix = '';
-    
+
     // Split path into parts: ['', 'folder_name', 'subfolder', 'file.php']
     $parts = array_filter(explode('/', $script));
-    
+
+    // Reserved sub-modules of the app — these are NOT the app folder, so when we
+    // see them as the first segment we know the app is mounted at the web root.
+    $reservedModules = ['admin', 'student', 'api', 'debug', 'includes', 'assets',
+                        'uploads', 'samples', 'bulk_formats'];
+
     // If there are more than 1 parts before the filename, first part is the app folder
-    // (We exclude 'htdocs' as it's the web root)
+    // (We exclude 'htdocs' as it's the web root, and the reserved app modules).
     if (count($parts) >= 2) {
         $firstPart = reset($parts);
-        // Only use as prefix if it's not a PHP file (contains a dot)
-        if (strpos($firstPart, '.') === false) {
+        // Only use as prefix if it's not a PHP file (contains a dot) AND not a reserved module
+        if (strpos($firstPart, '.') === false && !in_array(strtolower($firstPart), $reservedModules, true)) {
             $prefix = '/' . $firstPart;
         }
     }
-    
+
     return $scheme . '://' . $host . $prefix;
 }
 

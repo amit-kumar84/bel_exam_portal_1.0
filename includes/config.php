@@ -1,7 +1,19 @@
 <?php
-// ============================================================================
-// BEL Kotdwar Exam Portal — Central Config
-// ============================================================================
+/**
+ * ============================================================================
+ *  BEL Kotdwar Examination Portal — Central Configuration
+ * ----------------------------------------------------------------------------
+ *  Project   : BEL Kotdwar Examination Portal (bel_exam_portal)
+ *  Version   : 1.0.0
+ *  Owner     : Amit Kumar
+ *  Copyright : (c) 2026 Amit Kumar — All Rights Reserved.
+ *  License   : MIT (see ../LICENSE)
+ *  See also  : ../README.md, ../COPYRIGHT
+ *
+ *  All deployment-time settings (database, SMTP, super-admin seed and
+ *  developer-set verification question) live in this single file.
+ * ============================================================================
+ */
 
 // ----- Database (XAMPP defaults) -----
 define('DB_HOST', '127.0.0.1');
